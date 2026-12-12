@@ -92,8 +92,32 @@ $('follow').onclick=()=>{followers++;$('followerText').textContent='팔로워 '+
 $('donate').onclick=()=>{if(!live){system('방송 중에 후원할 수 있습니다');return}const amount=pick([1000,3000,5000,10000,30000]);add(pick(names),'💜 '+amount.toLocaleString()+'원 후원! '+pick(['오늘도 재밌어요','맛있는 거 사드세요','항상 응원합니다','ㅋㅋㅋㅋㅋㅋ']), 'donation');system('새 후원이 도착했습니다')};
 $('sub').onclick=()=>{if(!live){system('방송 중에 구독할 수 있습니다');return}add(pick(names),'★ 구독했습니다! '+pick(['잘 부탁드려요','장기 구독 가자','오늘부터 구독자']), 'donation');system('새 구독 알림')};
 document.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>{if(!live){system('방송을 먼저 시작해 주세요');return}const ev=b.dataset.event;const data={'실수':['ㅋㅋㅋㅋㅋㅋㅋㅋ','아니 방금 봤냐','레전드 실수ㅋㅋ','괜찮아요ㅋㅋ'],'게임 승리':['와아아아아','나이스!!!!!!!!','이걸 이기네','캐리 미쳤다'],'갑분싸':['……','아 그 얘기는 좀','채팅 갑자기 조용해짐','다른 얘기하자'],'논쟁':['그건 사람마다 다르지','아니 내 말은 그게 아니라','채팅으로 싸우지 맙시다','각자 생각이 다른 거지'],'클립각':['클립!!!!','방금 장면 저장해','ㅋㅋㅋㅋ 이건 남겨야지','레전드 나왔다'],'대박':['사람 갑자기 왜 이렇게 많아','유입 뭐야ㅋㅋ','시청자 떡상했네','어서오세요'],'공지':['공지 확인했어요','오 알려줘서 고마워요','확인했습니다']};if(ev==='대박'){viewers=Math.floor(viewers*1.8+30);peak=Math.max(peak,viewers);$('viewBadge').textContent='● '+viewers.toLocaleString();$('viewerText').textContent='시청자 '+viewers.toLocaleString()+'명';$('peak').textContent=peak.toLocaleString()}system('방송 이벤트: '+ev);for(let i=0;i<4;i++)setTimeout(()=>add(pick(names),pick(data[ev])),i*450)});
-function syncPopout(){try{if(window.chatPopup&&!window.chatPopup.closed)window.chatPopup.postMessage({type:'chat',items:chatHistory.slice(-100),live,viewers},'*')}catch(e){}}
-$('popout').onclick=()=>{const w=window.open('','liveon-chat','width=390,height=720,resizable=yes');if(!w){system('팝업이 차단되었습니다. 브라우저에서 팝업을 허용해 주세요');return}window.chatPopup=w;w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>LIVE ON · 채팅</title><style>*{box-sizing:border-box}body{margin:0;background:#18181b;color:#efeff1;font:14px system-ui}header{padding:14px;border-bottom:1px solid #333;display:flex;justify-content:space-between;font-weight:bold}.muted{color:#aaa;font-size:12px}.list{padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto;height:calc(100vh - 54px)}.msg{line-height:1.5;overflow-wrap:anywhere}.name{font-weight:bold;margin-right:7px}</style></head><body><header><span>스트림 채팅</span><span class="muted" id="v">대기 중</span></header><div class="list" id="l"></div><script>window.addEventListener("message",e=>{if(e.data.type!=="chat")return;document.getElementById("v").textContent=e.data.live?"● "+e.data.viewers+"명 시청 중":"방송 대기 중";let l=document.getElementById("l");l.innerHTML="";e.data.items.forEach(x=>{let d=document.createElement("div");d.className="msg";if(x.type==="system"){d.style.color="#c5a5ff";d.textContent=x.msg}else{let n=document.createElement("span");n.className="name";n.textContent=x.name;let t=document.createElement("span");t.textContent=x.msg;d.append(n,t)}l.append(d)});l.scrollTop=l.scrollHeight});<\/script></body></html>');w.document.close();syncPopout();system('독립 채팅창을 열었습니다')};
+function syncPopout(){
+ try{
+  const w=window.chatPopup;
+  if(!w||w.closed||!w.document||!w.document.getElementById('l'))return;
+  const target=w.document.getElementById('l');
+  target.innerHTML='';
+  chatHistory.slice(-150).forEach(x=>{
+   const d=w.document.createElement('div');d.className='msg';
+   if(x.type==='system'){d.className+=' system';d.textContent=x.msg}
+   else{const n=w.document.createElement('span');n.className='name';n.textContent=x.name;const t=w.document.createElement('span');t.textContent=x.msg;d.append(n,t)}
+   target.appendChild(d);
+  });
+  target.scrollTop=target.scrollHeight;
+  const v=w.document.getElementById('v');if(v)v.textContent=live?'● '+viewers.toLocaleString()+'명 시청 중':'방송 대기 중';
+ }catch(e){console.warn('팝업 채팅 갱신 실패',e)}
+}
+$('popout').onclick=()=>{
+ const w=window.open('','liveon-chat','popup=yes,width=390,height=720,resizable=yes,scrollbars=yes');
+ if(!w||w.closed){system('팝업이 차단되었어요. 주소창 오른쪽 팝업 차단 아이콘에서 허용해 주세요');return}
+ window.chatPopup=w;
+ w.document.open();
+ w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LIVE ON · 채팅</title><style>*{box-sizing:border-box}body{margin:0;background:#18181b;color:#efeff1;font:14px system-ui}header{position:sticky;top:0;background:#18181b;padding:14px;border-bottom:1px solid #333;display:flex;justify-content:space-between;font-weight:bold}.muted{color:#aaa;font-size:12px}.list{padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto;height:calc(100vh - 54px)}.msg{line-height:1.5;overflow-wrap:anywhere}.msg.system{color:#c5a5ff;font-size:12px}.name{font-weight:bold;margin-right:7px}</style></head><body><header><span>LIVE ON · 스트림 채팅</span><span class="muted" id="v">방송 대기 중</span></header><div class="list" id="l"></div></body></html>');
+ w.document.close();
+ syncPopout();
+ system('독립 채팅창을 열었습니다');
+};
 $('speed').onchange=()=>{if(live){clearInterval(ticker);ticker=setInterval(spawn,Number($('speed').value))}};
 })();
 </script></body></html>
