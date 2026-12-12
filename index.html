@@ -94,30 +94,56 @@ $('sub').onclick=()=>{if(!live){system('방송 중에 구독할 수 있습니다
 document.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>{if(!live){system('방송을 먼저 시작해 주세요');return}const ev=b.dataset.event;const data={'실수':['ㅋㅋㅋㅋㅋㅋㅋㅋ','아니 방금 봤냐','레전드 실수ㅋㅋ','괜찮아요ㅋㅋ'],'게임 승리':['와아아아아','나이스!!!!!!!!','이걸 이기네','캐리 미쳤다'],'갑분싸':['……','아 그 얘기는 좀','채팅 갑자기 조용해짐','다른 얘기하자'],'논쟁':['그건 사람마다 다르지','아니 내 말은 그게 아니라','채팅으로 싸우지 맙시다','각자 생각이 다른 거지'],'클립각':['클립!!!!','방금 장면 저장해','ㅋㅋㅋㅋ 이건 남겨야지','레전드 나왔다'],'대박':['사람 갑자기 왜 이렇게 많아','유입 뭐야ㅋㅋ','시청자 떡상했네','어서오세요'],'공지':['공지 확인했어요','오 알려줘서 고마워요','확인했습니다']};if(ev==='대박'){viewers=Math.floor(viewers*1.8+30);peak=Math.max(peak,viewers);$('viewBadge').textContent='● '+viewers.toLocaleString();$('viewerText').textContent='시청자 '+viewers.toLocaleString()+'명';$('peak').textContent=peak.toLocaleString()}system('방송 이벤트: '+ev);for(let i=0;i<4;i++)setTimeout(()=>add(pick(names),pick(data[ev])),i*450)});
 function syncPopout(){
  try{
-  const w=window.chatPopup;
-  if(!w||w.closed||!w.document||!w.document.getElementById('l'))return;
-  const target=w.document.getElementById('l');
-  target.innerHTML='';
+  const w=window.chatPopup;if(!w||w.closed||!w.document||!w.document.getElementById('l'))return;
+  const d=w.document, target=d.getElementById('l');target.innerHTML='';
   chatHistory.slice(-150).forEach(x=>{
-   const d=w.document.createElement('div');d.className='msg';
-   if(x.type==='system'){d.className+=' system';d.textContent=x.msg}
-   else{const n=w.document.createElement('span');n.className='name';n.textContent=x.name;const t=w.document.createElement('span');t.textContent=x.msg;d.append(n,t)}
-   target.appendChild(d);
+   if(x.type==='system'&&d.getElementById('hideSystem')?.checked)return;
+   const el=d.createElement('div');el.className='msg'+(x.type==='system'?' system':'');
+   if(x.type==='system')el.textContent=x.msg;
+   else{const n=d.createElement('span');n.className='name';n.textContent=x.name;const t=d.createElement('span');t.textContent=x.msg;el.append(n,t)}
+   target.appendChild(el);
   });
   target.scrollTop=target.scrollHeight;
-  const v=w.document.getElementById('v');if(v)v.textContent=live?'● '+viewers.toLocaleString()+'명 시청 중':'방송 대기 중';
+  const v=d.getElementById('v');if(v)v.textContent=live?'● '+viewers.toLocaleString()+'명 시청 중':'방송 대기 중';
  }catch(e){console.warn('팝업 채팅 갱신 실패',e)}
 }
 $('popout').onclick=()=>{
- const w=window.open('','liveon-chat','popup=yes,width=390,height=720,resizable=yes,scrollbars=yes');
+ const w=window.open('','liveon-chat','popup=yes,width=410,height=760,resizable=yes,scrollbars=yes');
  if(!w||w.closed){system('팝업이 차단되었어요. 주소창 오른쪽 팝업 차단 아이콘에서 허용해 주세요');return}
- window.chatPopup=w;
- w.document.open();
- w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LIVE ON · 채팅</title><style>*{box-sizing:border-box}body{margin:0;background:#18181b;color:#efeff1;font:14px system-ui}header{position:sticky;top:0;background:#18181b;padding:14px;border-bottom:1px solid #333;display:flex;justify-content:space-between;font-weight:bold}.muted{color:#aaa;font-size:12px}.list{padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto;height:calc(100vh - 54px)}.msg{line-height:1.5;overflow-wrap:anywhere}.msg.system{color:#c5a5ff;font-size:12px}.name{font-weight:bold;margin-right:7px}</style></head><body><header><span>LIVE ON · 스트림 채팅</span><span class="muted" id="v">방송 대기 중</span></header><div class="list" id="l"></div></body></html>');
- w.document.close();
- syncPopout();
- system('독립 채팅창을 열었습니다');
-};
-$('speed').onchange=()=>{if(live){clearInterval(ticker);ticker=setInterval(spawn,Number($('speed').value))}};
+ window.chatPopup=w;w.document.open();
+ w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LIVE ON · 채팅</title><style>
+ *{box-sizing:border-box}body{--chat-bg:#18181b;--chat-text:#efeff1;--chat-font:14px;--chat-gap:10px;margin:0;background:transparent;color:var(--chat-text);font:var(--chat-font) system-ui}
+ header{position:sticky;top:0;background:var(--chat-bg);padding:12px 14px;border-bottom:1px solid #5556;display:flex;justify-content:space-between;align-items:center;font-weight:bold}
+ .muted{color:inherit;opacity:.65;font-size:11px}.tools{padding:8px 12px;background:var(--chat-bg);border-bottom:1px solid #5556;display:flex;justify-content:space-between;align-items:center}
+ button,select,input{font:inherit}button{background:#ffffff18;color:inherit;border:1px solid #8887;border-radius:5px;padding:5px 9px;cursor:pointer}
+ .settings{display:none;padding:12px;background:var(--chat-bg);border-bottom:1px solid #5556;grid-template-columns:1fr 1fr;gap:10px}.settings.open{display:grid}.field{display:grid;gap:5px;font-size:11px;opacity:.9}.field select,.field input{width:100%;min-width:0;color:inherit;background:#7772;border:1px solid #8888;border-radius:5px;padding:5px}.field input[type=range]{padding:0}.field input[type=color]{height:28px;padding:2px}.check{display:flex;align-items:center;gap:6px;font-size:11px}
+ .list{padding:12px;display:flex;flex-direction:column;gap:var(--chat-gap);overflow:auto;height:calc(100vh - 105px);background:var(--chat-bg)}.msg{line-height:1.5;overflow-wrap:anywhere}.msg.system{color:#c5a5ff;font-size:calc(var(--chat-font) * .86)}.name{font-weight:bold;margin-right:7px;color:var(--name-color,#b99cff)}body.light{--chat-text:#242329}body.light .msg.system{color:#7041a5}
+ </style></head><body><header><span>LIVE ON · 스트림 채팅</span><span class="muted" id="v">방송 대기 중</span></header>
+ <div class="tools"><span class="muted">채팅창 설정</span><button id="toggleSettings">⚙ 꾸미기</button></div>
+ <section class="settings" id="settings">
+  <label class="field">배경 테마<select id="theme"><option value="dark">트위치 다크</option><option value="black">블랙</option><option value="purple">퍼플</option><option value="light">라이트</option></select></label>
+  <label class="field">글자 크기 <span id="fontLabel">14px</span><input id="fontSize" type="range" min="11" max="22" value="14"></label>
+  <label class="field">배경 투명도 <span id="opacityLabel">100%</span><input id="opacity" type="range" min="20" max="100" value="100"></label>
+  <label class="field">닉네임 색상<input id="nameColor" type="color" value="#b99cff"></label>
+  <label class="check"><input id="hideSystem" type="checkbox"> 시스템 알림 숨기기</label>
+  <label class="check"><input id="compact" type="checkbox"> 채팅 간격 좁게</label>
+  <button id="resetStyle" style="grid-column:1/-1">기본 설정으로 초기화</button>
+ </section><div class="list" id="l"></div></body></html>');w.document.close();
+ const d=w.document, by=id=>d.getElementById(id);
+ const themes={dark:{bg:'#18181b',light:false},black:{bg:'#08080a',light:false},purple:{bg:'#251936',light:false},light:{bg:'#f5f3fa',light:true}};
+ function applyStyle(){
+  const theme=themes[by('theme').value]||themes.dark, hex=theme.bg.replace('#','');
+  const r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),bl=parseInt(hex.slice(4,6),16),alpha=Number(by('opacity').value)/100;
+  d.body.style.setProperty('--chat-bg',`rgba(${r},${g},${bl},${alpha})`);d.body.style.setProperty('--chat-font',by('fontSize').value+'px');
+  d.body.style.setProperty('--name-color',by('nameColor').value);d.body.classList.toggle('light',theme.light);
+  d.body.style.setProperty('--chat-gap',by('compact').checked?'4px':'10px');
+  by('fontLabel').textContent=by('fontSize').value+'px';by('opacityLabel').textContent=by('opacity').value+'%';
+  syncPopout();
+ }
+ by('toggleSettings').onclick=()=>by('settings').classList.toggle('open');
+ ['theme','fontSize','opacity','nameColor','hideSystem','compact'].forEach(id=>by(id).addEventListener('input',applyStyle));
+ by('resetStyle').onclick=()=>{by('theme').value='dark';by('fontSize').value=14;by('opacity').value=100;by('nameColor').value='#b99cff';by('hideSystem').checked=false;by('compact').checked=false;applyStyle()};
+ applyStyle();syncPopout();system('커스텀 채팅창을 열었습니다');
+};$('speed').onchange=()=>{if(live){clearInterval(ticker);ticker=setInterval(spawn,Number($('speed').value))}};
 })();
 </script></body></html>
