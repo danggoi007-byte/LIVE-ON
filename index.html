@@ -127,9 +127,20 @@ function setupChatWindow(w){
  applyStyle();syncPopout();system('커스텀 채팅창을 열었습니다');
 }
 $('popout').onclick=()=>setupChatWindow(window.open('','liveon-chat','popup=yes,width=410,height=760,resizable=yes,scrollbars=yes'));
+function setupBroadcastPip(w){
+ if(!w||w.closed){system('PIP 창을 열지 못했어요');return}
+ window.chatPopup=w;
+ w.document.open();
+ w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LIVE ON · 방송</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08080a;color:#fff;font:13px system-ui}.stage{display:grid;grid-template-columns:minmax(0,1fr) 310px;width:100%;height:100%;gap:0}.screen{min-width:0;min-height:0;position:relative;background:#000;display:grid;place-items:center}.screen video{width:100%;height:100%;object-fit:contain}.empty{color:#aaa;text-align:center;padding:20px}.side{min-width:0;display:flex;flex-direction:column;background:rgba(15,15,18,.88);border-left:1px solid #ffffff22}.top{height:42px;flex:none;padding:0 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff22;font-weight:700}.status{font-size:11px;color:#c7a6ff}.list{padding:10px;display:flex;flex-direction:column;gap:8px;overflow:auto;flex:1;min-height:0;background:transparent}.msg{line-height:1.45;overflow-wrap:anywhere}.msg.system{font-size:11px;color:#c5a5ff}.msg.donation{padding:6px;background:#4b286c88;border-left:3px solid #bd8cff;border-radius:4px}.name{font-weight:700;margin-right:6px;color:#c5a5ff}</style></head><body><div class="stage"><div class="screen"><video id="screenView" autoplay muted playsinline></video><div class="empty" id="empty">방송 화면을 기다리는 중</div></div><aside class="side"><div class="top"><span>LIVE ON · 채팅</span><span class="status" id="v">● 방송 중</span></div><div class="list" id="l"></div></aside></div></body></html>');
+ w.document.close();
+ const video=w.document.getElementById('screenView'), empty=w.document.getElementById('empty');
+ if(screenStream){video.srcObject=screenStream;empty.style.display='none';video.play().catch(()=>{})}
+ else{video.style.display='none';empty.textContent='먼저 방송을 시작하고 화면을 공유해 주세요'}
+ syncPopout();system('화면과 채팅을 함께 표시하는 PIP를 열었습니다');
+}
 $('pipChat').onclick=async()=>{
- if(!('documentPictureInPicture' in window)){system('이 브라우저는 채팅 PIP를 지원하지 않아요. 최신 Chrome 또는 Edge를 사용해 주세요');return}
- try{const w=await window.documentPictureInPicture.requestWindow({width:390,height:650});setupChatWindow(w)}catch(e){system('PIP 창을 열지 못했어요. 브라우저 설정을 확인해 주세요');console.error(e)}
-};$('speed').onchange=()=>{if(live){clearInterval(ticker);ticker=setInterval(spawn,Number($('speed').value))}};
+ if(!('documentPictureInPicture' in window)){system('이 브라우저는 방송 PIP를 지원하지 않아요. 최신 Chrome 또는 Edge를 사용해 주세요');return}
+ try{const w=await window.documentPictureInPicture.requestWindow({width:1000,height:560});setupBroadcastPip(w)}catch(e){system('PIP 창을 열지 못했어요. 브라우저 설정을 확인해 주세요');console.error(e)}
+}$('speed').onchange=()=>{if(live){clearInterval(ticker);ticker=setInterval(spawn,Number($('speed').value))}};
 })();
 </script></body></html>
