@@ -36,7 +36,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 function add(name,msg,type='normal',color){if(banned.has(name))return;const el=document.createElement('div');el.className='msg '+(type==='system'?'system':type==='donation'?'donation':'');if(type==='system'){el.textContent=msg}else{const n=document.createElement('span');n.className='name';n.style.color=color||pick(['#b99cff','#ffb4ce','#8ecbff','#a9d9b5','#f1c27d','#e2a8ff']);n.textContent=name;const t=document.createElement('span');t.textContent=msg;el.append(n,t)}list.append(el);list.scrollTop=list.scrollHeight;chatHistory.push({name,msg,type});if(chatHistory.length>500)chatHistory.shift();syncPopout();$('chatCount').textContent=Math.max(1,Math.floor(viewers*.12))+'명'}
 function system(s){add('',s,'system')}
 function getMoodLines(){const mood=$('mood').value;let a=[...lines.normal];if(mood==='friendly')a.push(...lines.friendly);if(mood==='chaotic')a.push(...lines.chaos);if(mood==='spicy'||mood==='mixed')a.push(...lines.spicy);if(mood==='mixed')a.push(...lines.friendly);return a}
-function spawn(){if(!live)return;const n=pick(names),msg=pick(getMoodLines());add(n,msg);if(Math.random()<.16)setTimeout(()=>{if(live)add(pick(names),pick(['ㅋㅋㅋㅋㅋㅋ','ㄹㅇ','아니ㅋㅋ','그니까요','ㅇㅈ','뭐야ㅋㅋ']))},700+Math.random()*1800);if(Math.random()<.025){followers++;$('followerText').textContent='팔로워 '+followers.toLocaleString()+'명';$('followerStat').textContent=followers.toLocaleString()}}
+function spawn(){if(!live)return;const n=pick(names),msg=pick(getMoodLines());add(n,msg);if(Math.random()<.025){followers++;$('followerText').textContent='팔로워 '+followers.toLocaleString()+'명';$('followerStat').textContent=followers.toLocaleString()}}
 function updateView(){const scale=$('scale').value;const base=scale==='small'?Math.floor(8+Math.random()*24):scale==='large'?Math.floor(1400+Math.random()*800):Math.floor(120+Math.random()*260);viewers=Math.max(0,base);peak=Math.max(peak,viewers);$('viewBadge').textContent='● '+viewers.toLocaleString();$('viewerText').textContent='시청자 '+viewers.toLocaleString()+'명';$('peak').textContent=peak.toLocaleString();$('chatCount').textContent=Math.max(1,Math.floor(viewers*.12))+'명'}
 function start(){if(live)return;live=true;followers=Math.max(0,Number($('initialFollowers').value)||0);peak=0;started=Date.now();$('shownTitle').textContent=$('title').value||'제목 없는 방송';$('shownName').textContent=$('nickname').value||'스트리머';$('shownCategory').textContent=$('category').value;$('followerText').textContent='팔로워 '+followers.toLocaleString()+'명';$('followerStat').textContent=followers.toLocaleString();$('placeholder').innerHTML='<div class="orb">🔴</div><b>방송 송출 중</b><span>가상의 '+$('category').value+' 방송 화면입니다</span>';$('liveBadge').classList.remove('hidden');$('viewBadge').classList.remove('hidden');$('headerStatus').textContent='● 방송 중';$('start').disabled=true;$('end').disabled=false;system('방송이 시작되었습니다');setTimeout(()=>{if(live){system('시청자들이 입장하기 시작했습니다');add(pick(names),'오 방송 켰다!!') }},900);updateView();ticker=setInterval(()=>{spawn();if(Math.random()<.24)updateView()},Number($('speed').value));clock=setInterval(()=>{if(!live)return;const s=Math.floor((Date.now()-started)/1000);$('elapsed').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000)}
 function end(){if(!live)return;live=false;clearInterval(ticker);clearInterval(clock);system('방송이 종료되었습니다 · 최고 시청자 '+peak.toLocaleString()+'명');$('headerStatus').textContent='방송 종료';$('start').disabled=false;$('end').disabled=true;$('liveBadge').classList.add('hidden');$('viewBadge').classList.add('hidden');$('placeholder').innerHTML='<div class="orb">▶</div><b>방송 종료</b><span>다시 방송을 시작할 수 있습니다</span>';viewers=0}
@@ -59,31 +59,29 @@ function classifyMessage(raw){
 }
 function reply(userText){
  const kind=classifyMessage(userText), t=userText.trim();
- conversationContext.turns++; conversationContext.lastMessage=t;
- if(['food','game','music','bored','stream'].includes(kind)){conversationContext.topic=t.slice(0,24);conversationContext.mood=kind}
- const replies={
- greeting:['어 왔어요ㅋㅋ 오늘도 출석','어서와요 채팅방 입장~','안뇽안뇽 반가워요'],
- question:['이거 아는 사람 설명 좀ㅋㅋ','오 저도 그거 궁금했어요','질문 나왔다 다들 생각해봐요'],
- food:['갑자기 먹을 거 얘기하니까 배고파짐','그 메뉴는 못 참지ㅋㅋ','맛잘알 등장했네','뭐 먹을지 채팅 투표 가나요'],
- game:['오 이건 집중해서 봐야겠다','이번엔 진짜 가보자고ㅋㅋ','게임 얘기 나오니까 채팅 살아남','방금 그거 성공하면 인정'],
- music:['노래 추천 타임인가요','이 얘기 나오면 플리 공유해야지','갑자기 콘서트 가고 싶어짐','취향 토론 시작인가ㅋㅋ'],
- bored:['방송 켰으니까 우리랑 놀아여','심심할 땐 채팅 구경이 최고임','그럼 오늘 채팅 주제 정해보자','다들 뭐 하다가 들어왔어요'],
- compliment:['칭찬 들었다ㅋㅋㅋ','오늘 방송 훈훈하네','이런 말 들으면 힘나겠다'],
- complaint:['무슨 일인지 얘기해봐요','아 그건 좀 아쉬울 만하네','채팅단 의견은 어떰?'],
- funny:['ㅋㅋㅋㅋㅋㅋ 나도 터짐','채팅 반응 속도 봐ㅋㅋ','웃음 전염됐다'],
- stream:['방송 시스템에 진심인 사람들ㅋㅋ','채팅창도 오늘 열일하네','이제 방송 분위기 제대로 난다'],
- general:['오 그 얘기 이어서 해봐요','잠깐 그거 흥미로운데','다른 사람들은 어떻게 생각해요?','ㅋㅋㅋ 그래서 다음은요','나 방금 들어왔는데 무슨 얘기 중이에요?']
+ conversationContext.turns++;
+ conversationContext.lastMessage=t;
+ if(['food','game','music','bored','stream'].includes(kind)){conversationContext.topic=t.slice(0,48);conversationContext.mood=kind}
+ const pools={
+  greeting:[['어서와요ㅋㅋ','오늘도 출석 완료네'],['안녕하세요 지금 무슨 얘기 중이에요?','방금 게임 얘기하고 있었어요ㅋㅋ']],
+  question:[['그거 저도 궁금했음','아까부터 보고 있었는데 아직 모르겠어요'],['혹시 아는 사람?','나 방금 찾아보려던 참ㅋㅋ']],
+  food:[['그거 맛있죠ㅋㅋ','인정 근데 저는 다른 메뉴파'],['갑자기 배고파짐','아까 밥 먹었다면서요ㅋㅋ'],['그 메뉴 어디서 먹어요?','근처에 괜찮은 데 있어요']],
+  game:[['방금 플레이 진짜 아슬아슬했음','저도 그때 숨 멈춤ㅋㅋ'],['이번 판은 이길 수 있을 듯','아까도 그렇게 말했잖아요ㅋㅋ'],['저 구간 은근 어려워요','맞아요 타이밍 잡기가 힘듦']],
+  music:[['그 노래 저도 좋아해요','비슷한 분위기로 다른 곡도 들어봐요'],['저는 그 가수 다른 곡이 더 취향','헐 무슨 곡이요?'],['플리 공유해줘요','저도 듣게 제목 적어주세여']],
+  bored:[['그럼 우리 수다나 떨어요ㅋㅋ','좋아요 오늘 주제 뭐로 하지'],['다들 뭐 하다가 왔어요?','저는 그냥 추천에 떠서 들어옴']],
+  compliment:[['오늘 분위기 좋긴 해요ㅋㅋ','채팅도 오늘따라 훈훈하네'],['방금 그 말 공감','저도 같은 생각했어요']],
+  complaint:[['어떤 부분이 별로였어요?','저는 그 부분보다 진행이 조금 아쉬웠어요'],['그건 좀 아쉽긴 하다','그래도 다음엔 괜찮을 수도 있죠']],
+  funny:[['ㅋㅋㅋㅋㅋㅋ 저도 봄','아니 그 뒤에 표정이 더 웃겼음ㅋㅋ'],['채팅 반응 개빠르네','다들 같은 장면에서 터졌나 봄']],
+  stream:[['채팅창 오늘 활발하네ㅋㅋ','아까보다 사람 많이 들어온 듯'],['방송 세팅 잘 된 것 같아요','저도 화면 보기 편해졌어요']],
+  general:[['아 그 얘기 무슨 뜻인지 알겠어요','저는 조금 다르게 생각했는데요'],['그거 더 얘기해줘요','저도 궁금해서 듣고 있었어요'],['ㅋㅋㅋ 갑자기요?','근데 왜 그렇게 생각했어요?']]
  };
- const chosen=[pick(replies[kind]||replies.general)];
- if(kind==='question') chosen.push(pick(['아는 사람 손ㅋㅋ','답변 기다리는 중...']));
- if(kind==='food'||kind==='music') chosen.push(pick(['추천 하나씩만 두고 가요','이 주제는 사람마다 취향 갈리겠다']));
- if(kind==='complaint') chosen.push(pick(['무조건 편들기보다 얘기 들어보자','어떤 부분이 제일 그랬어요?']));
- if(kind==='general'&&conversationContext.topic) chosen.push(pick(['아까 얘기랑 연결되는 것 같은데요','그 주제 아직 진행 중인가요?']));
+ const pair=pick(pools[kind]||pools.general);
  const activeNames=[pick(names),pick(names),pick(names)].filter((n,i,a)=>a.indexOf(n)===i);
- const delay=450+Math.random()*350;
- activeNames.slice(0,chosen.length).forEach((n,i)=>setTimeout(()=>{if(live)add(n,chosen[i])},delay+i*(550+Math.random()*350)));
- if(Math.random()<.72)setTimeout(()=>{if(live)add(pick(names),pick(['ㅋㅋㅋ 둘이 대화 시작함','채팅 갑자기 토론장 됨','아니 근데 그건 인정','위에 말한 거 보고 생각났는데','다들 말이 많아졌어ㅋㅋ']))},1800+Math.random()*700);
- conversationContext.lastReply=chosen[0];
+ const first=activeNames[0], second=activeNames[1]||activeNames[0];
+ const delay=500+Math.random()*250;
+ setTimeout(()=>{if(live)add(first,pair[0])},delay);
+ setTimeout(()=>{if(live)add(second,pair[1])},delay+850+Math.random()*350);
+ conversationContext.lastReply=pair[0];
 }
 $('start').onclick=start;$('end').onclick=end;
 $('sendForm').onsubmit=e=>{e.preventDefault();const v=$('messageInput').value.trim();if(!v)return;if(!live){system('방송을 시작한 뒤 채팅할 수 있습니다');return}if($('slowMode').checked&&Date.now()-lastSend<2500){system('도배 방지: 잠시 후 다시 입력해 주세요');return}lastSend=Date.now();add($('nickname').value||'나',v,'normal','#ffffff');$('messageInput').value='';reply(v)};
