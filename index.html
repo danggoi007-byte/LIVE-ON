@@ -141,6 +141,6 @@ function setupBroadcastPip(w){
 $('pipChat').onclick=async()=>{
  if(!('documentPictureInPicture' in window)){system('이 브라우저는 방송 PIP를 지원하지 않아요. 최신 Chrome 또는 Edge를 사용해 주세요');return}
  try{const w=await window.documentPictureInPicture.requestWindow({width:1000,height:560});setupBroadcastPip(w)}catch(e){system('PIP 창을 열지 못했어요. 브라우저 설정을 확인해 주세요');console.error(e)}
-}$('speed').onchange=()=>{if(live){clearInterval(ticker);ticker=setInterval(spawn,Number($('speed').value))}};
+};$('speed').onchange=()=>{if(live){clearInterval(ticker);ticker=setInterval(spawn,Number($('speed').value))}};
 })();
 </script></body></html>
