@@ -9,7 +9,7 @@
 @media(max-width:900px){.layout{grid-template-columns:1fr;padding:12px}.chat{position:static;height:560px;min-height:400px}header{padding:0 13px}.grid{grid-template-columns:1fr 1fr}}
 </style></head>
 <body>
-<header><div class="brand">LIVE <b>ON</b></div><div class="headright"><span class="muted" id="headerStatus">방송 대기 중</span><button id="popout">채팅창 분리 ↗</button></div></header>
+<header><div class="brand">LIVE <b>ON</b></div><div class="headright"><span class="muted" id="headerStatus">방송 대기 중</span><button id="popout">채팅창 분리 ↗</button><button id="pipChat">채팅 PIP ▣</button></div></header>
 <div class="layout"><main class="main">
 <section class="player"><span class="livepill hidden" id="liveBadge">LIVE</span><span class="viewpill hidden" id="viewBadge">● 0</span><div class="placeholder" id="placeholder"><div class="orb">▶</div><b>방송 화면</b><span>방송 설정을 마치고 시작 버튼을 눌러보세요</span></div></section>
 <section class="streaminfo"><h1 id="shownTitle">방송 제목을 입력해 주세요</h1><div class="meta"><span id="shownCategory">카테고리 미설정</span><span id="viewerText">시청자 0명</span><span id="followerText">팔로워 0명</span></div><div class="creator"><div><div class="creatorname" id="shownName">스트리머</div><div class="muted" style="font-size:12px;margin-top:4px">LIVE ON 가상 스트리밍</div></div><button class="primary" id="follow">팔로우</button></div><div class="stats"><div class="stat"><strong id="elapsed">00:00</strong><span>방송 시간</span></div><div class="stat"><strong id="peak">0</strong><span>최고 시청자</span></div><div class="stat"><strong id="followerStat">0</strong><span>팔로워</span></div></div></section>
@@ -106,9 +106,8 @@ function syncPopout(){
   const v=d.getElementById('v');if(v)v.textContent=live?'● '+viewers.toLocaleString()+'명 시청 중':'방송 대기 중';
  }catch(e){console.warn('팝업 채팅 갱신 실패',e)}
 }
-$('popout').onclick=()=>{
- const w=window.open('','liveon-chat','popup=yes,width=410,height=760,resizable=yes,scrollbars=yes');
- if(!w||w.closed){system('팝업이 차단되었어요. 주소창 오른쪽 팝업 차단 아이콘에서 허용해 주세요');return}
+function setupChatWindow(w){
+ if(!w||w.closed){system('채팅창을 열지 못했어요');return}
  window.chatPopup=w;w.document.open();
  w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LIVE ON · 채팅</title><style>  *{box-sizing:border-box}body{--chat-bg:#18181b;--chat-text:#efeff1;--chat-font:14px;--chat-gap:10px;margin:0;background:transparent;color:var(--chat-text);font:var(--chat-font) system-ui}  header{position:sticky;top:0;background:var(--chat-bg);padding:12px 14px;border-bottom:1px solid #5556;display:flex;justify-content:space-between;align-items:center;font-weight:bold}  .muted{color:inherit;opacity:.65;font-size:11px}.tools{padding:8px 12px;background:var(--chat-bg);border-bottom:1px solid #5556;display:flex;justify-content:space-between;align-items:center}  button,select,input{font:inherit}button{background:#ffffff18;color:inherit;border:1px solid #8887;border-radius:5px;padding:5px 9px;cursor:pointer}  .settings{display:none;padding:12px;background:var(--chat-bg);border-bottom:1px solid #5556;grid-template-columns:1fr 1fr;gap:10px}.settings.open{display:grid}.field{display:grid;gap:5px;font-size:11px;opacity:.9}.field select,.field input{width:100%;min-width:0;color:inherit;background:#7772;border:1px solid #8888;border-radius:5px;padding:5px}.field input[type=range]{padding:0}.field input[type=color]{height:28px;padding:2px}.check{display:flex;align-items:center;gap:6px;font-size:11px}  .list{padding:12px;display:flex;flex-direction:column;gap:var(--chat-gap);overflow:auto;height:calc(100vh - 105px);background:var(--chat-bg)}.msg{line-height:1.5;overflow-wrap:anywhere}.msg.system{color:#c5a5ff;font-size:calc(var(--chat-font) * .86)}.name{font-weight:bold;margin-right:7px;color:var(--name-color,#b99cff)}body.light{--chat-text:#242329}body.light .msg.system{color:#7041a5}  </style></head><body><header><span>LIVE ON · 스트림 채팅</span><span class="muted" id="v">방송 대기 중</span></header>  <div class="tools"><span class="muted">채팅창 설정</span><button id="toggleSettings">⚙ 꾸미기</button></div>  <section class="settings" id="settings">   <label class="field">배경 테마<select id="theme"><option value="dark">트위치 다크</option><option value="black">블랙</option><option value="purple">퍼플</option><option value="light">라이트</option></select></label>   <label class="field">글자 크기 <span id="fontLabel">14px</span><input id="fontSize" type="range" min="11" max="22" value="14"></label>   <label class="field">배경 투명도 <span id="opacityLabel">100%</span><input id="opacity" type="range" min="20" max="100" value="100"></label>   <label class="field">닉네임 색상<input id="nameColor" type="color" value="#b99cff"></label>   <label class="check"><input id="hideSystem" type="checkbox"> 시스템 알림 숨기기</label>   <label class="check"><input id="compact" type="checkbox"> 채팅 간격 좁게</label>   <button id="resetStyle" style="grid-column:1/-1">기본 설정으로 초기화</button>  </section><div class="list" id="l"></div></body></html>');w.document.close();
  const d=w.document, by=id=>d.getElementById(id);
@@ -126,6 +125,11 @@ $('popout').onclick=()=>{
  ['theme','fontSize','opacity','nameColor','hideSystem','compact'].forEach(id=>by(id).addEventListener('input',applyStyle));
  by('resetStyle').onclick=()=>{by('theme').value='dark';by('fontSize').value=14;by('opacity').value=100;by('nameColor').value='#b99cff';by('hideSystem').checked=false;by('compact').checked=false;applyStyle()};
  applyStyle();syncPopout();system('커스텀 채팅창을 열었습니다');
+}
+$('popout').onclick=()=>setupChatWindow(window.open('','liveon-chat','popup=yes,width=410,height=760,resizable=yes,scrollbars=yes'));
+$('pipChat').onclick=async()=>{
+ if(!('documentPictureInPicture' in window)){system('이 브라우저는 채팅 PIP를 지원하지 않아요. 최신 Chrome 또는 Edge를 사용해 주세요');return}
+ try{const w=await window.documentPictureInPicture.requestWindow({width:390,height:650});setupChatWindow(w)}catch(e){system('PIP 창을 열지 못했어요. 브라우저 설정을 확인해 주세요');console.error(e)}
 };$('speed').onchange=()=>{if(live){clearInterval(ticker);ticker=setInterval(spawn,Number($('speed').value))}};
 })();
 </script></body></html>
